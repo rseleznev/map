@@ -127,11 +127,8 @@ void init_control_word(Group* group) {
 
 void update_control_word(Group* group, int slot_idx, unsigned char new_part) {
     unsigned long control_word_new_part = ((unsigned long)new_part << 56) >> 8*slot_idx;
-    unsigned long mask = 0xFF << 8*slot_idx;
-    unsigned long control_word_old_part = mask ^ 0xFFFFFFFFFFFFFFFF;
-
     unsigned long old_value_mask = get_control_word_mask_wout_part(group->control_word, slot_idx);
-    printf("old_value_mask: %lu \n", old_value_mask);
+    unsigned long control_word_old_part = group->control_word & old_value_mask;
 
     group->control_word = control_word_new_part | control_word_old_part;
 }

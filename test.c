@@ -4,8 +4,9 @@
 #include <stdlib.h>
 
 typedef struct ControlWordTest {
+    char* name;
     Group* group;
-    int slot_idx;
+    int testing_slot_idx;
     unsigned char new_part;
 
     unsigned long expected_result;
@@ -13,6 +14,7 @@ typedef struct ControlWordTest {
 
 int test_update_control_word();
 void print_binary(unsigned long n);
+void print_decimal(char* binary_string);
 
 int main(void) {
     int res = 0;
@@ -27,25 +29,33 @@ int main(void) {
 }
 
 int test_update_control_word() {
-    ControlWordTest* tests = malloc(sizeof(ControlWordTest) * 1);
+    ControlWordTest* tests = malloc(sizeof(ControlWordTest) * 2);
     int tests_amount = 1;
 
-    // success
+    // success_new_value
     tests[0].group = calloc(1, sizeof(Group));
     init_control_word(tests[0].group);
-    tests[0].slot_idx = 1;
+    tests[0].name = "success_new_value";
+    tests[0].testing_slot_idx = 1;
     tests[0].new_part = (unsigned char)85;
     tests[0].expected_result = 9247438699275255936UL;
+
+    tests[1].group = calloc(1, sizeof(Group));
+    init_control_word(tests[1].group);
+    tests[1].name = "success_dead_value";
+    tests[1].testing_slot_idx = 4;
+    tests[1].new_part = (unsigned char)85;
+    tests[1].expected_result = 9247438699275255936UL;
+
+    print_binary(254UL);
 
     for (int i = 0; i < tests_amount; i++) {
         ControlWordTest test = tests[i];
         Group* group = test.group;
         
-        update_control_word(group, test.slot_idx, test.new_part);
+        update_control_word(group, test.testing_slot_idx, test.new_part);
         if (group->control_word != test.expected_result) {
-            printf("TEST: test_update_control_word: expected %lu, got %lu \n", test.expected_result, group->control_word);
-            // print_binary(group->control_word);
-            print_binary(18374967954648334335UL);
+            printf("TEST: test_update_control_word: test '%s' expected %lu, got %lu \n", test.name, test.expected_result, group->control_word);
             return -1;
         }
     }
@@ -73,4 +83,8 @@ void print_binary(unsigned long n) {
     }
     printf("\n");
     printf("------------ \n");
+}
+
+void print_decimal(char* binary_string) {
+    
 }
