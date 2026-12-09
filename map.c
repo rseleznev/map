@@ -3,7 +3,6 @@
 #include "low_lvl.h"
 #include <time.h>
 #include <stdlib.h>
-#include <string.h>
 
 void* map_new(int len);
 int map_len(void* map_ptr);
@@ -449,13 +448,13 @@ int probe_group_has_key(Table* table, int start_group_idx, unsigned h2, char* ke
 /*
     Подбор следующего индекса пробирования с закольцовкой
     Дано:
-    [x, start_idx, x, x]
-    start_idx = 1
-    incr_amount = 9
-    loop_len = 4
+        [x, {start_idx}, x, x]
+        start_idx = 1
+        incr_amount = 9 (нужно сместиться на 9)
+        loop_len = 4 (длина массива 4)
 
     Результат:
-    next_idx = 2
+        next_idx = 2
 */
 int incr_idx_looped(int start_idx, int incr_amount, int loop_len) {
     int next_idx = start_idx + incr_amount;
@@ -466,7 +465,7 @@ int incr_idx_looped(int start_idx, int incr_amount, int loop_len) {
     }
 
     while (next_idx >= loop_len) {
-        int curr_cycle_left = (loop_len-1) - start_idx; // сколько осталось до конца массива [x, x, start_idx, x] - осталось 1
+        int curr_cycle_left = (loop_len-1) - start_idx; // сколько осталось до конца массива [x, x, {start_idx}, x] - осталось 1
         int next_cycle = incr_amount - curr_cycle_left; // закольцовываемся в начало массива {встаем сюда}[x, x, x, x]
         next_idx = 0 + --next_cycle;
     }
