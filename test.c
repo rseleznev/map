@@ -2,6 +2,7 @@
 #include "models.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct ControlWordTest {
     char* name;
@@ -29,8 +30,8 @@ int main(void) {
 }
 
 int test_update_control_word() {
-    ControlWordTest* tests = malloc(sizeof(ControlWordTest) * 2);
-    int tests_amount = 1;
+    int tests_amount = 2;
+    ControlWordTest* tests = malloc(sizeof(ControlWordTest) * tests_amount);
 
     // success_new_value
     tests[0].group = calloc(1, sizeof(Group));
@@ -44,10 +45,8 @@ int test_update_control_word() {
     init_control_word(tests[1].group);
     tests[1].name = "success_dead_value";
     tests[1].testing_slot_idx = 4;
-    tests[1].new_part = (unsigned char)85;
-    tests[1].expected_result = 9247438699275255936UL;
-
-    print_binary(254UL);
+    tests[1].new_part = (unsigned char)254;
+    tests[1].expected_result = 9259542125387743360UL;
 
     for (int i = 0; i < tests_amount; i++) {
         ControlWordTest test = tests[i];
@@ -86,5 +85,25 @@ void print_binary(unsigned long n) {
 }
 
 void print_decimal(char* binary_string) {
-    
+    unsigned long result = 0;
+
+    int j = 63;
+    for (int i = 0; i < strlen(binary_string); i++) {
+        if (binary_string[i] == ' ') {
+            continue;
+        }
+        if (binary_string[i] == '\0') {
+            break;
+        }
+
+        if (binary_string[i] == '0') {
+            j--;
+            continue;
+        }
+        if (binary_string[i] == '1') {
+            result |= (1UL << j--);
+        }
+    }
+
+    printf("print_decimal: %lu \n", result);
 }
