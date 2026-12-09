@@ -1,6 +1,6 @@
 #include "low_lvl.h"
 // #include <stdio.h>
-#include <stdlib.h>
+// #include <stdlib.h>
 #include <string.h>
 #include <mmintrin.h>
 
@@ -23,7 +23,7 @@ unsigned long hash_string(unsigned long seed, char* str);
 // приватные функции
 static int get_bitmap(unsigned long control_word, unsigned char mask);
 static char convert_long_to_bitmap(unsigned long l);
-unsigned long get_control_word_mask_wout_part(unsigned long cw, int part_idx);
+unsigned long get_control_word_mask_wout_part(int part_idx);
 
 static const unsigned char empty_slot = (unsigned char)128;
 static const unsigned char dead_slot = (unsigned char)254;
@@ -126,7 +126,7 @@ void init_control_word(Group* group) {
 
 void update_control_word(Group* group, int slot_idx, unsigned char new_part) {
     unsigned long control_word_new_part = ((unsigned long)new_part << 56) >> 8*slot_idx;
-    unsigned long old_value_mask = get_control_word_mask_wout_part(group->control_word, slot_idx);
+    unsigned long old_value_mask = get_control_word_mask_wout_part(slot_idx);
     unsigned long control_word_old_part = group->control_word & old_value_mask;
 
     group->control_word = control_word_new_part | control_word_old_part;
@@ -180,7 +180,7 @@ static char convert_long_to_bitmap(unsigned long l) {
     return res;
 }
 
-unsigned long get_control_word_mask_wout_part(unsigned long cw, int part_idx) {
+unsigned long get_control_word_mask_wout_part(int part_idx) {
     unsigned long mask = 0;
     unsigned char byte_mask = 0xFF;
     int masking_byte = 0;
