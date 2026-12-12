@@ -29,9 +29,17 @@ typedef struct GetMatchingSlotIdxTest {
     int expected_result;
 } GetMatchingSlotIdxTest;
 
+typedef struct GetFirstAvailableSlotIdx {
+    char* name;
+    Group* group;
+
+    int expected_result;
+} GetFirstAvailableSlotIdx;
+
 int test_update_control_word(void);
 int test_incr_idx_looped(void);
 int test_get_matching_slot_idx(void);
+int test_get_first_available_slot_idx(void);
 
 void print_binary(unsigned long n);
 void print_decimal(char* binary_string);
@@ -58,6 +66,13 @@ int main(void) {
         return 1;
     }
     printf("TEST: test_get_matching_slot_idx success \n");
+
+    res = test_get_first_available_slot_idx();
+    if (res != 0) {
+        printf("TEST: test_get_first_available_slot_idx failed \n");
+        return 1;
+    }
+    printf("TEST: test_get_first_available_slot_idx success \n");
 
     return 0;
 }
@@ -195,6 +210,57 @@ int test_get_matching_slot_idx(void) {
         int res = get_matching_slot_idx(group, test.h2, test.key);
         if (res != test.expected_result) {
             printf("TEST: test_get_matching_slot_idx: test '%s' expected %d, got %d \n", test.name, test.expected_result, res);
+            return -1;
+        }
+        free(group);
+    }
+    free(tests);
+
+    return 0;
+}
+
+int test_get_first_available_slot_idx(void) {
+    int tests_amount = 3;
+    GetFirstAvailableSlotIdx* tests = malloc(sizeof(GetFirstAvailableSlotIdx) * tests_amount);
+
+    // success_all_available
+    tests[0].group = calloc(1, sizeof(Group));
+    init_control_word(tests[0].group);
+    tests[0].name = "success_all_available";
+    tests[0].expected_result = 7;
+
+    // success_idx2_available
+    tests[1].group = calloc(1, sizeof(Group));
+    init_control_word(tests[1].group);
+    update_control_word(tests[1].group, 7, (unsigned char)202);
+    update_control_word(tests[1].group, 6, (unsigned char)217);
+    update_control_word(tests[1].group, 5, (unsigned char)240);
+    update_control_word(tests[1].group, 4, (unsigned char)12);
+    update_control_word(tests[1].group, 3, (unsigned char)72);
+    tests[1].name = "success_idx2_available";
+    tests[1].expected_result = 2;
+
+    // err_no_available
+    tests[2].group = calloc(1, sizeof(Group));
+    init_control_word(tests[2].group);
+    update_control_word(tests[2].group, 7, (unsigned char)202);
+    update_control_word(tests[2].group, 6, (unsigned char)217);
+    update_control_word(tests[2].group, 5, (unsigned char)240);
+    update_control_word(tests[2].group, 4, (unsigned char)12);
+    update_control_word(tests[2].group, 3, (unsigned char)72);
+    update_control_word(tests[2].group, 2, (unsigned char)153);
+    update_control_word(tests[2].group, 1, (unsigned char)3);
+    update_control_word(tests[2].group, 0, (unsigned char)40);
+    tests[2].name = "err_no_available";
+    tests[2].expected_result = -1;
+
+    for (int i = 0; i <tests_amount; i++) {
+        GetFirstAvailableSlotIdx test = tests[i];
+        Group* group = test.group;
+
+        int res = get_first_available_slot_idx(group);
+        if (res != test.expected_result) {
+            printf("TEST: get_first_available_slot_idx: test '%s' expected %d, got %d \n", test.name, test.expected_result, res);
             return -1;
         }
         free(group);
