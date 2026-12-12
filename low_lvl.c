@@ -21,7 +21,7 @@ void update_control_word(Group* group, int slot_idx, unsigned char new_part);
 unsigned long hash_string(unsigned long seed, char* str);
 
 // приватные функции
-static int get_bitmap(unsigned long control_word, unsigned char mask);
+static unsigned int get_bitmap(unsigned long control_word, unsigned char mask);
 static char convert_long_to_bitmap(unsigned long l);
 unsigned long get_control_word_mask_wout_part(int part_idx);
 
@@ -61,12 +61,12 @@ int get_group_idx(Table* table, unsigned long h1) {
 }
 
 int get_matching_slot_idx(Group* group, unsigned char h2, char* key) {
-    int bitmap = get_bitmap(group->control_word, h2); // все слоты, подходящие по h2
+    unsigned int bitmap = get_bitmap(group->control_word, h2); // все слоты, подходящие по h2
     if (bitmap == 0) {
         return -1;
     }
 
-    int i = 7 - (__builtin_ctz((unsigned int)bitmap));
+    int i = 7 - (__builtin_ctz(bitmap));
     while (i > 0 && i <= 7) {
         if (strcmp((char*)group->slots[i].key, key) == 0) {
             return i;
@@ -76,16 +76,16 @@ int get_matching_slot_idx(Group* group, unsigned char h2, char* key) {
         if (bitmap == 0) {
             return -1;
         }
-        i = 7 - (__builtin_ctz((unsigned int)bitmap));
+        i = 7 - (__builtin_ctz(bitmap));
     }
 
     return -1;
 }
 
 int get_first_available_slot_idx(Group* group) {
-    int bitmap = get_bitmap(group->control_word, empty_slot); // все свободные слоты
+    unsigned int bitmap = get_bitmap(group->control_word, empty_slot); // все свободные слоты
     if (bitmap != 0) {
-        return __builtin_ctz((unsigned int)bitmap);
+        return (7 - __builtin_ctz(bitmap));
     }
 
     // if (!group->spreaded) {
@@ -99,7 +99,7 @@ int get_first_available_slot_idx(Group* group) {
 }
 
 int group_has_empty_slot(Group* group) {
-    int bitmap = get_bitmap(group->control_word, empty_slot);
+    unsigned int bitmap = get_bitmap(group->control_word, empty_slot);
     if (bitmap == 0) {
         return 0;
     }
@@ -149,15 +149,15 @@ unsigned long hash_string(unsigned long seed, char* str) {
 */
 
 // Возвращает битовую карту вхождения mask в контрольное слово
-static int get_bitmap(unsigned long control_word, unsigned char mask) {
+static unsigned int get_bitmap(unsigned long control_word, unsigned char mask) {
     __m64 vector = _m_from_int64(control_word);
     __m64 vector_mask = _mm_set1_pi8(mask);
     __m64 cmp = _mm_cmpeq_pi8(vector, vector_mask);
 
-    unsigned long value = _m_to_int64(vector);
+    unsigned long value = _m_to_int64(cmp);
     unsigned char bitmap = convert_long_to_bitmap(value);
 
-    return (int)bitmap;
+    return (unsigned int)bitmap;
 }
 
 // Переводит 64-битную карту в 8-битную
