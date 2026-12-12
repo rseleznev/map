@@ -66,19 +66,17 @@ int get_matching_slot_idx(Group* group, unsigned char h2, char* key) {
         return -1;
     }
 
-    int last_matching_idx = -1;
-    int i = __builtin_ctz((unsigned int)bitmap);
-    while (i > last_matching_idx && i <= 7) {
-        if (strcmp(group->slots[i].key, key) == 0) {
+    int i = 7 - (__builtin_ctz((unsigned int)bitmap));
+    while (i > 0 && i <= 7) {
+        if (strcmp((char*)group->slots[i].key, key) == 0) {
             return i;
         }
 
-        last_matching_idx = i++;
-        bitmap = (bitmap >> i) << i; // отрезаем первый единичный бит справа
+        bitmap = (bitmap >> (8 - i)) << (8 - i); // отрезаем первый единичный бит справа
         if (bitmap == 0) {
             return -1;
         }
-        i = __builtin_ctz((unsigned int)bitmap);
+        i = 7 - (__builtin_ctz((unsigned int)bitmap));
     }
 
     return -1;
