@@ -73,7 +73,9 @@ int test_update_control_word(void) {
             printf("TEST: test_update_control_word: test '%s' expected %lu, got %lu \n", test.name, test.expected_result, group->control_word);
             return -1;
         }
+        free(group);
     }
+    free(tests);
 
     return 0;
 }
@@ -117,7 +119,9 @@ int test_incr_idx_looped(void) {
                 return -1;
             }
         }
+        free(results);
     }
+    free(tests);
 
     return 0;
 }
