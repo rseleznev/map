@@ -20,8 +20,19 @@ typedef struct IncrIdxLoopTest {
     int len;
 } IncrIdxLoopTest;
 
+typedef struct GetMatchingSlotIdxTest {
+    char* name;
+    Group* group;
+    unsigned char h2;
+    char* key;
+
+    int expected_result;
+} GetMatchingSlotIdxTest;
+
 int test_update_control_word(void);
 int test_incr_idx_looped(void);
+int test_get_matching_slot_idx(void);
+
 void print_binary(unsigned long n);
 void print_decimal(char* binary_string);
 
@@ -40,6 +51,13 @@ int main(void) {
         return 1;
     }
     printf("TEST: test_incr_idx_looped success \n");
+
+    res = test_get_matching_slot_idx();
+    if (res != 0) {
+        printf("TEST: test_get_matching_slot_idx failed \n");
+        return 1;
+    }
+    printf("TEST: test_get_matching_slot_idx success \n");
 
     return 0;
 }
@@ -120,6 +138,66 @@ int test_incr_idx_looped(void) {
             }
         }
         free(results);
+    }
+    free(tests);
+
+    return 0;
+}
+
+int test_get_matching_slot_idx(void) {
+    int tests_amount = 4;
+    GetMatchingSlotIdxTest* tests = malloc(sizeof(GetMatchingSlotIdxTest) * tests_amount);
+
+    // success_single_match
+    tests[0].group = calloc(1, sizeof(Group));
+    init_control_word(tests[0].group);
+    tests[0].name = "success_single_match";
+    tests[0].h2 = (unsigned char)120;
+    tests[0].key = "test_success_single_match";
+    update_control_word(tests[0].group, 2, tests[0].h2);
+    tests[0].group->slots[2].key = tests[0].key;
+    tests[0].expected_result = 2;
+
+    // success_multiple_matches
+    tests[1].group = calloc(1, sizeof(Group));
+    init_control_word(tests[1].group);
+    tests[1].name = "success_multiple_matches";
+    tests[1].h2 = (unsigned char)117;
+    tests[1].key = "test_success_multiple_matches";
+    update_control_word(tests[1].group, 1, tests[1].h2);
+    tests[1].group->slots[1].key = tests[1].key;
+    tests[1].expected_result = 1;
+    // делаем дубль h2 с другим ключом
+    update_control_word(tests[1].group, 5, tests[1].h2);
+    tests[1].group->slots[5].key = "different key";
+
+    // err_no_key
+    tests[2].group = calloc(1, sizeof(Group));
+    init_control_word(tests[2].group);
+    tests[2].name = "err_no_key";
+    tests[2].h2 = (unsigned char)93;
+    tests[2].key = "test_err_no_key";
+    update_control_word(tests[2].group, 3, tests[2].h2);
+    tests[2].group->slots[3].key = "different key";
+    tests[2].expected_result = -1;
+
+    // err_no_match
+    tests[3].group = calloc(1, sizeof(Group));
+    init_control_word(tests[3].group);
+    tests[3].name = "err_no_match";
+    tests[3].h2 = (unsigned char)203;
+    tests[3].expected_result = -1;
+
+    for (int i = 0; i < tests_amount; i++) {
+        GetMatchingSlotIdxTest test = tests[i];
+        Group* group = tests[i].group;
+
+        int res = get_matching_slot_idx(group, test.h2, test.key);
+        if (res != test.expected_result) {
+            printf("TEST: test_get_matching_slot_idx: test '%s' expected %d, got %d \n", test.name, test.expected_result, res);
+            return -1;
+        }
+        free(group);
     }
     free(tests);
 
