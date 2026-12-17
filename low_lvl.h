@@ -17,5 +17,6 @@ void init_control_word(Group* group);
 void update_control_word(Group* group, int slot_idx, unsigned char new_part);
 
 unsigned long hash_string(unsigned long seed, char* str);
+int incr_idx_looped(int start_idx, int incr_amount, int loop_len);
 
 #endif

@@ -22,6 +22,4 @@ Group* init_group(void);
 int probe_group_for_insert(Table* table, int start_group_idx, unsigned h2, char* key, char* value);
 int probe_group_has_key(Table* table, int start_group_idx, unsigned h2, char* key);
 
-int incr_idx_looped(int start_idx, int incr_amount, int loop_len);
-
 #endif

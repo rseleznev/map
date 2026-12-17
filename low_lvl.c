@@ -19,6 +19,7 @@ void init_control_word(Group* group);
 void update_control_word(Group* group, int slot_idx, unsigned char new_part);
 
 unsigned long hash_string(unsigned long seed, char* str);
+int incr_idx_looped(int start_idx, int incr_amount, int loop_len);
 
 // приватные функции
 static unsigned int get_bitmap(unsigned long control_word, unsigned char mask);
@@ -140,6 +141,34 @@ unsigned long hash_string(unsigned long seed, char* str) {
     }
 
     return h;
+}
+
+/*
+    Подбор следующего индекса пробирования с закольцовкой
+    Дано:
+        [x, {start_idx}, x, x]
+        start_idx = 1
+        incr_amount = 9 (нужно сместиться на 9)
+        loop_len = 4 (длина массива 4)
+
+    Результат:
+        next_idx = 2
+*/
+int incr_idx_looped(int start_idx, int incr_amount, int loop_len) {
+    int next_idx = start_idx + incr_amount;
+    if (incr_amount > loop_len) {
+        int m = incr_amount / loop_len;
+        incr_amount -= loop_len * m;
+        next_idx = start_idx + incr_amount;
+    }
+
+    while (next_idx >= loop_len) {
+        int curr_cycle_left = (loop_len-1) - start_idx; // сколько осталось до конца массива [x, x, {start_idx}, x] - осталось 1
+        int next_cycle = incr_amount - curr_cycle_left; // закольцовываемся в начало массива {встаем сюда}[x, x, x, x]
+        next_idx = 0 + --next_cycle;
+    }
+
+    return next_idx;
 }
 
 /*
