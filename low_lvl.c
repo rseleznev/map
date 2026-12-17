@@ -25,6 +25,7 @@ int incr_idx_looped(int start_idx, int incr_amount, int loop_len);
 static unsigned int get_bitmap(unsigned long control_word, unsigned char mask);
 static char convert_long_to_bitmap(unsigned long l);
 unsigned long get_control_word_mask_wout_part(int part_idx);
+unsigned char get_control_word_part(unsigned long control_word, int part_idx);
 
 static const unsigned char empty_slot = (unsigned char)128;
 static const unsigned char dead_slot = (unsigned char)254;
@@ -109,10 +110,18 @@ int group_has_empty_slot(Group* group) {
 }
 
 int is_empty_slot(Group* group, int slot_idx) {
+    if (get_control_word_part(group->control_word, slot_idx) == empty_slot) {
+        return 1;
+    }
+    
     return 0;
 }
 
 int is_dead_slot(Group* group, int slot_idx) {
+    if (get_control_word_part(group->control_word, slot_idx) == dead_slot) {
+        return 1;
+    }
+    
     return 0;
 }
 
@@ -221,4 +230,8 @@ unsigned long get_control_word_mask_wout_part(int part_idx) {
     }
 
     return mask;
+}
+
+unsigned char get_control_word_part(unsigned long control_word, int part_idx) {
+    return (unsigned char)(control_word >> (7 - part_idx) * 8);
 }

@@ -44,11 +44,29 @@ typedef struct GroupHasEmptySlotTest {
     int expected_result;
 } GroupHasEmptySlotTest;
 
+typedef struct IsEmptySlotTest {
+    char* name;
+    Group* group;
+    int testing_slot_idx;
+
+    int expected_result;
+} IsEmptySlotTest;
+
+typedef struct IsDeadSlotTest {
+    char* name;
+    Group* group;
+    int testing_slot_idx;
+
+    int expected_result;
+} IsDeadSlotTest;
+
 int test_update_control_word(void);
 int test_incr_idx_looped(void);
 int test_get_matching_slot_idx(void);
 int test_get_first_available_slot_idx(void);
 int test_group_has_empty_slot(void);
+int test_is_empty_slot(void);
+int test_is_dead_slot(void);
 
 void print_binary(unsigned long n);
 void print_decimal(char* binary_string);
@@ -89,6 +107,20 @@ int main(void) {
         return 1;
     }
     printf("TEST: test_group_has_empty_slot success \n");
+
+    res = test_is_empty_slot();
+    if (res != 0) {
+        printf("TEST: test_is_empty_slot failed \n");
+        return 1;
+    }
+    printf("TEST: test_is_empty_slot success \n");
+
+    res = test_is_dead_slot();
+    if (res != 0) {
+        printf("TEST: test_is_dead_slot failed \n");
+        return 1;
+    }
+    printf("TEST: test_is_dead_slot success \n");
 
     return 0;
 }
@@ -317,6 +349,76 @@ int test_group_has_empty_slot(void) {
         int res = group_has_empty_slot(group);
         if (res != test.expected_result) {
             printf("TEST: test_group_has_empty_slot: test '%s' expected %d, got %d \n", test.name, test.expected_result, res);
+            return -1;
+        }
+        free(group);
+    }
+    free(tests);
+
+    return 0;
+}
+
+int test_is_empty_slot(void) {
+    int tests_amount = 2;
+    IsEmptySlotTest* tests = malloc(sizeof(IsEmptySlotTest) * tests_amount);
+
+    // empty
+    tests[0].group = calloc(1, sizeof(Group));
+    init_control_word(tests[0].group);
+    tests[0].name = "empty";
+    tests[0].testing_slot_idx = 4;
+    tests[0].expected_result = 1;
+
+    // not_empty
+    tests[1].group = calloc(1, sizeof(Group));
+    init_control_word(tests[1].group);
+    update_control_word(tests[1].group, 6, (unsigned char)82);
+    tests[1].name = "not_empty";
+    tests[1].testing_slot_idx = 6;
+    tests[1].expected_result = 0;
+
+    for (int i = 0; i < tests_amount; i++) {
+        IsEmptySlotTest test = tests[i];
+        Group* group = test.group;
+
+        int res = is_empty_slot(group, test.testing_slot_idx);
+        if (res != test.expected_result) {
+            printf("TEST: test_is_empty_slot: test '%s' expected %d, got %d \n", test.name, test.expected_result, res);
+            return -1;
+        }
+        free(group);
+    }
+    free(tests);
+
+    return 0;
+}
+
+int test_is_dead_slot(void) {
+    int tests_amount = 2;
+    IsDeadSlotTest* tests = malloc(sizeof(IsDeadSlotTest) * tests_amount);
+
+    // dead
+    tests[0].group = calloc(1, sizeof(Group));
+    init_control_word(tests[0].group);
+    update_control_word(tests[0].group, 1, (unsigned char)254);
+    tests[0].name = "dead";
+    tests[0].testing_slot_idx = 1;
+    tests[0].expected_result = 1;
+
+    // not_dead
+    tests[1].group = calloc(1, sizeof(Group));
+    init_control_word(tests[1].group);
+    tests[1].name = "not_dead";
+    tests[1].testing_slot_idx = 5;
+    tests[1].expected_result = 0;
+
+    for (int i = 0; i < tests_amount; i++) {
+        IsDeadSlotTest test = tests[i];
+        Group* group = test.group;
+
+        int res = is_dead_slot(group, test.testing_slot_idx);
+        if (res != test.expected_result) {
+            printf("TEST: test_is_dead_slot: test '%s' expected %d, got %d \n", test.name, test.expected_result, res);
             return -1;
         }
         free(group);
