@@ -90,13 +90,6 @@ int get_first_available_slot_idx(Group* group) {
         return (7 - __builtin_ctz(bitmap));
     }
 
-    // if (!group->spreaded) {
-    //     bitmap = get_bitmap(group->control_word, (unsigned char)254); // все удаленные слоты
-    //     if (bitmap != 0) {
-    //         return __builtin_ctz((unsigned int)bitmap);
-    //     }
-    // }
-
     return -1;
 }
 
