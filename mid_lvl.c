@@ -16,8 +16,10 @@ void table_copy(Map* map, Table* from, Table* to);
 
 int table_try_insert(Map* map, Table* table, unsigned long h1, unsigned long h2, char* key, char* value);
 int table_has_key(Table* table, unsigned long h1, unsigned long h2, char* key);
+void* table_get_key(Table* table, unsigned long h1, unsigned char h2, char* key);
 int group_try_insert(Group* group, unsigned char h2, char* key, char* value);
 int group_has_key(Group* group, unsigned char h2, char* key);
+void* group_get_key(Group* group, unsigned char h2, char* key);
 
 Group* init_group(void);
 int probe_group_for_insert(Table* table, int start_group_idx, unsigned h2, char* key, char* value);
@@ -259,11 +261,27 @@ int table_has_key(Table* table, unsigned long h1, unsigned long h2, char* key) {
         return 1;
     }
 
+    // надо проверить наличие свободных слотов в текущей группе
+
     if (probe_group_has_key(table, get_group_idx(table, h1), h2, key) == 0) {
         return 1;
     }
 
     return 0;
+}
+
+void* table_get_key(Table* table, unsigned long h1, unsigned char h2, char* key) {
+    Group* group = get_matching_group(table, h1);
+
+    int i = get_matching_slot_idx(group, h2, key); 
+    if (i != -1 && i < 8) {
+        if (group_has_empty_slot(group)) {
+            return group->slots[i].value;
+        }
+        // надо пробировать следующие группы
+    }
+
+    return NULL;
 }
 
 int group_try_insert(Group* group, unsigned char h2, char* key, char* value) {
