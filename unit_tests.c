@@ -28,17 +28,27 @@ typedef struct GetMatchingSlotIdxTest {
     int expected_result;
 } GetMatchingSlotIdxTest;
 
-typedef struct GetFirstAvailableSlotIdx {
+typedef struct GetFirstAvailableSlotIdxTest {
     char* name;
     Group* group;
 
     int expected_result;
-} GetFirstAvailableSlotIdx;
+} GetFirstAvailableSlotIdxTest;
+
+typedef struct GroupHasEmptySlotTest {
+    char* name;
+    Group* group;
+    int testing_slot_idx;
+    unsigned char new_part;
+
+    int expected_result;
+} GroupHasEmptySlotTest;
 
 int test_update_control_word(void);
 int test_incr_idx_looped(void);
 int test_get_matching_slot_idx(void);
 int test_get_first_available_slot_idx(void);
+int test_group_has_empty_slot(void);
 
 void print_binary(unsigned long n);
 void print_decimal(char* binary_string);
@@ -72,6 +82,13 @@ int main(void) {
         return 1;
     }
     printf("TEST: test_get_first_available_slot_idx success \n");
+
+    res = test_group_has_empty_slot();
+    if (res != 0) {
+        printf("TEST: test_group_has_empty_slot failed \n");
+        return 1;
+    }
+    printf("TEST: test_group_has_empty_slot success \n");
 
     return 0;
 }
@@ -220,7 +237,7 @@ int test_get_matching_slot_idx(void) {
 
 int test_get_first_available_slot_idx(void) {
     int tests_amount = 3;
-    GetFirstAvailableSlotIdx* tests = malloc(sizeof(GetFirstAvailableSlotIdx) * tests_amount);
+    GetFirstAvailableSlotIdxTest* tests = malloc(sizeof(GetFirstAvailableSlotIdxTest) * tests_amount);
 
     // success_all_available
     tests[0].group = calloc(1, sizeof(Group));
@@ -253,13 +270,53 @@ int test_get_first_available_slot_idx(void) {
     tests[2].name = "err_no_available";
     tests[2].expected_result = -1;
 
-    for (int i = 0; i <tests_amount; i++) {
-        GetFirstAvailableSlotIdx test = tests[i];
+    for (int i = 0; i < tests_amount; i++) {
+        GetFirstAvailableSlotIdxTest test = tests[i];
         Group* group = test.group;
 
         int res = get_first_available_slot_idx(group);
         if (res != test.expected_result) {
             printf("TEST: get_first_available_slot_idx: test '%s' expected %d, got %d \n", test.name, test.expected_result, res);
+            return -1;
+        }
+        free(group);
+    }
+    free(tests);
+
+    return 0;
+}
+
+int test_group_has_empty_slot(void) {
+    int tests_amount = 2;
+    GroupHasEmptySlotTest* tests = malloc(sizeof(GroupHasEmptySlotTest) * tests_amount);
+
+    // has_empty
+    tests[0].group = calloc(1, sizeof(Group));
+    init_control_word(tests[0].group);
+    tests[0].name = "has_empty";
+    tests[0].expected_result = 1;
+
+    // no_empty
+    tests[1].group = calloc(1, sizeof(Group));
+    init_control_word(tests[1].group);
+    tests[1].name = "no_empty";
+    tests[1].expected_result = 0;
+    update_control_word(tests[1].group, 0, (unsigned char)108);
+    update_control_word(tests[1].group, 1, (unsigned char)23);
+    update_control_word(tests[1].group, 2, (unsigned char)150);
+    update_control_word(tests[1].group, 3, (unsigned char)7);
+    update_control_word(tests[1].group, 4, (unsigned char)3);
+    update_control_word(tests[1].group, 5, (unsigned char)202);
+    update_control_word(tests[1].group, 6, (unsigned char)217);
+    update_control_word(tests[1].group, 7, (unsigned char)109);
+
+    for (int i = 0; i < tests_amount; i++) {
+        GroupHasEmptySlotTest test = tests[i];
+        Group* group = test.group;
+
+        int res = group_has_empty_slot(group);
+        if (res != test.expected_result) {
+            printf("TEST: test_group_has_empty_slot: test '%s' expected %d, got %d \n", test.name, test.expected_result, res);
             return -1;
         }
         free(group);
