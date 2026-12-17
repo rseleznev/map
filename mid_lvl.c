@@ -50,7 +50,7 @@ Map* init_big_map(int groups_amount) {
     }
 
     Table* table = init_table(groups_amount);
-    Table** tables_arr = malloc(sizeof(Table) * 1);
+    Table** tables_arr = malloc(sizeof(void*) * 1);
     tables_arr[0] = table;
 
     Directory* dir = malloc(sizeof(Directory));
@@ -85,7 +85,7 @@ Map* map_evolve(Map* small_map) {
 }
 
 Table* init_table(int groups_amount) {
-    Group** groups_arr = malloc(sizeof(Group) * groups_amount);
+    Group** groups_arr = malloc(sizeof(void*) * groups_amount);
 
     for (int group_idx = 0; group_idx < groups_amount; group_idx++) {
         Group* group = init_group();
@@ -145,7 +145,7 @@ void table_split(Map* map, unsigned long hash) {
         Table** old_tables_arr = dir->tables;
         int old_tables_len = dir->len;
         dir->len *= 2;
-        Table** new_tables_arr = malloc(sizeof(Table) * dir->len);
+        Table** new_tables_arr = malloc(sizeof(void*) * dir->len);
 
         // в новых указателях ставим ссылки на старые таблицы
         for (int i = 0, j = 0; i < old_tables_len; i++) {
@@ -267,7 +267,7 @@ int table_has_key(Table* table, unsigned long h1, unsigned long h2, char* key) {
 }
 
 int group_try_insert(Group* group, unsigned char h2, char* key, char* value) {
-    int slot_idx = get_matching_slot_idx(group, h2, key); // разобраться, почему здесь возникает Segmentation fault при вставке
+    int slot_idx = get_matching_slot_idx(group, h2, key);
     if (slot_idx != -1) {
         // ключ не меняется, т.к. он уже совпадает
         group->slots[slot_idx].value = value;
