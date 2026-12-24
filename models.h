@@ -31,7 +31,7 @@ typedef struct Map {
     int global_depth;
 
     void* dir_ptr; // ссылка на директорию или группу
-    int dir_len;
+    int dir_len; // нужно для случая, когда у нас одна группа вместо директории
 } Map;
 
 #endif
