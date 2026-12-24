@@ -275,9 +275,10 @@ void table_insert(Map* map, Table* table, unsigned long h1, unsigned long h2, ch
         map->entries_len++;
         table->free_slots_len--;
         
-        return 0;
+        return;
     }
 
+    printf("ERROR: table_insert: failed group probe \n "); // этого никогда не должно быть, т.к. выше все проверки сделаны
     return;
 }
 
