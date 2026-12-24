@@ -124,32 +124,32 @@ void table_split(Map* map, unsigned long hash) {
         
         // создаем 2 новые таблицы
         Table* new_table_1 = init_table(512);
-        new_table_1->local_depth = map->global_depth;
-
         Table* new_table_2 = init_table(512);
-        new_table_2->local_depth = map->global_depth;
 
         // вставляем ссылки на них в уже существующие указатели в директории
         Directory* dir = (Directory*)map->dir_ptr;
         dir->tables[get_table_idx(map, hash)] = new_table_1;
         dir->tables[get_table_idx(map, hash) + 1] = new_table_2;
+
+        // global_depth не увеличиваем
+        new_table_1->local_depth = map->global_depth;
+        new_table_2->local_depth = map->global_depth;
     }
     else {
+        // нужно расширить массив указателей
+        
         // создаем новые таблицы
         Table* new_table_1 = init_table(512);
-        new_table_1->local_depth++;
-
         Table* new_table_2 = init_table(512);
-        new_table_2->local_depth++;
 
         // расширяем массив указателей в директории
         Directory* dir = (Directory*)map->dir_ptr;
         Table** old_tables_arr = dir->tables;
         int old_tables_len = dir->len;
         dir->len *= 2;
-        Table** new_tables_arr = malloc(sizeof(void*) * dir->len);
+        Table** new_tables_arr = malloc(sizeof(Table*) * dir->len);
 
-        // в новых указателях ставим ссылки на старые таблицы
+        // в новом массиве указателей ставим ссылки на старые таблицы
         for (int i = 0, j = 0; i < old_tables_len; i++) {
             if (i == get_table_idx(map, hash)) {
                 // вместо разделяемой таблицы ставим указатели на новые таблицы
@@ -159,6 +159,7 @@ void table_split(Map* map, unsigned long hash) {
                 continue;
             }
             
+            // дублируем ссылки на таблицы, которые не меняются
             new_tables_arr[j++] = old_tables_arr[i];
             new_tables_arr[j++] = old_tables_arr[i];
         }
@@ -167,11 +168,10 @@ void table_split(Map* map, unsigned long hash) {
         dir->tables = new_tables_arr;
         map->global_depth++;
         map->dir_len = dir->len;
-    }
 
-    /*
-        Подумать, что делать с удаленными слотами при переносе
-    */
+        new_table_1->local_depth = map->global_depth;
+        new_table_2->local_depth = map->global_depth;
+    }
 
     // переносим значения разделяемой таблицы
     for (int i = 0; i < 1024; i++) {
