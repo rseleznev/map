@@ -52,7 +52,7 @@ Map* init_big_map(int groups_amount) {
     }
 
     Table* table = init_table(groups_amount);
-    Table** tables_arr = malloc(sizeof(void*) * 1);
+    Table** tables_arr = malloc(sizeof(Table*) * 1);
     tables_arr[0] = table;
 
     Directory* dir = malloc(sizeof(Directory));
@@ -87,7 +87,7 @@ Map* map_evolve(Map* small_map) {
 }
 
 Table* init_table(int groups_amount) {
-    Group** groups_arr = malloc(sizeof(void*) * groups_amount);
+    Group** groups_arr = malloc(sizeof(Group*) * groups_amount);
 
     for (int group_idx = 0; group_idx < groups_amount; group_idx++) {
         Group* group = init_group();
