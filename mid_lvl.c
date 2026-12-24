@@ -9,7 +9,7 @@ Map* init_big_map(int groups_amount);
 Map* map_evolve(Map* small_map);
 
 Table* init_table(int groups_amount);
-int table_grow(Map* map, Table** old_table);
+void table_grow(Map* map, Table** old_table);
 void table_split(Map* map, unsigned long hash);
 void table_copy(Map* map, Table* from, Table* to);
 
@@ -118,13 +118,11 @@ Table* init_table(int groups_amount) {
     return table;
 }
 
-int table_grow(Map* map, Table** old_table) {
+void table_grow(Map* map, Table** old_table) {
     int new_groups_amount = (*old_table)->len * 2;
     Table* new_table = init_table(new_groups_amount);
     table_copy(map, *old_table, new_table);
     *old_table = new_table;
-
-    return 0;
 }
 
 void table_split(Map* map, unsigned long hash) {
