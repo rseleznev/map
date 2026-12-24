@@ -51,7 +51,7 @@ Table* get_matching_table(Map* map, unsigned long hash) {
 }
 
 int get_table_idx(Map* map, unsigned long hash) {
-    return (int)hash >> (64 - map->global_depth);
+    return (int)(hash >> (64 - map->global_depth));
 }
 
 Group* get_matching_group(Table* table, unsigned long h1) {

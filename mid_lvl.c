@@ -1,4 +1,3 @@
-#include "map.h"
 #include "mid_lvl.h"
 #include "low_lvl.h"
 #include <time.h>
@@ -14,9 +13,11 @@ int table_grow(Map* map, Table** old_table);
 void table_split(Map* map, unsigned long hash);
 void table_copy(Map* map, Table* from, Table* to);
 
-int table_try_insert(Map* map, Table* table, unsigned long h1, unsigned long h2, char* key, char* value);
+void table_insert(Map* map, Table* table, unsigned long h1, unsigned long h2, char* key, char* value);
 int table_has_key(Table* table, unsigned long h1, unsigned long h2, char* key);
 void* table_get_key(Table* table, unsigned long h1, unsigned char h2, char* key);
+int table_has_free_slots(Table* table);
+int table_is_max_len(Table* table);
 int group_try_insert(Group* group, unsigned char h2, char* key, char* value);
 int group_has_key(Group* group, unsigned char h2, char* key);
 void* group_get_key(Group* group, unsigned char h2, char* key);
@@ -78,9 +79,23 @@ Map* map_evolve(Map* small_map) {
         char* key = group->slots[i].key;
         char* value = group->slots[i].value;
 
-        map_set_key(new_map, key, value);
-    }
+        unsigned long hash = hash_string(new_map->hash_seed, key);
+        unsigned long h1 = (hash >> 7) & 0xFFFFFFFFFFFFFFFF;
+        unsigned char h2 = (char)hash & (0xFF >> 1);
 
+        Table* table = get_matching_table(new_map, hash);
+        if (!table_has_free_slots(table)) {
+            if (table_is_max_len(table)) {
+                table_split(new_map, hash);                
+            }
+            else {
+                table_grow(new_map, &table);
+            }
+
+            table = get_matching_table(new_map, hash);
+        }
+        table_insert(new_map, table, h1, h2, key, value);
+    }
     free_small_map(small_map);
 
     return new_map;
@@ -104,10 +119,6 @@ Table* init_table(int groups_amount) {
 }
 
 int table_grow(Map* map, Table** old_table) {
-    if ((*old_table)->len == 1024) {
-        return -1;
-    }
-
     int new_groups_amount = (*old_table)->len * 2;
     Table* new_table = init_table(new_groups_amount);
     table_copy(map, *old_table, new_table);
@@ -185,7 +196,22 @@ void table_split(Map* map, unsigned long hash) {
             char* key = group->slots[j].key;
             char* value = group->slots[j].key;
 
-            map_set_key((void*)map, key, value);
+            unsigned long hash = hash_string(map->hash_seed, key);
+            unsigned long h1 = (hash >> 7) & 0xFFFFFFFFFFFFFFFF;
+            unsigned char h2 = (char)hash & (0xFF >> 1);
+
+            Table* table = get_matching_table(map, hash);
+            if (!table_has_free_slots(table)) {
+                if (table_is_max_len(table)) {
+                    table_split(map, hash);                
+                }
+                else {
+                    table_grow(map, &table);
+                }
+
+                table = get_matching_table(map, hash);
+            }
+            table_insert(map, table, h1, h2, key, value);
         }
         free(group);
     }
@@ -209,13 +235,19 @@ void table_copy(Map* map, Table* from, Table* to) {
             unsigned long h1 = (hash >> 7) & 0xFFFFFFFFFFFFFFFF;
             unsigned char h2 = (char)hash & (0xFF >> 1);
 
-            if (table_try_insert(map, to, h1, h2, key, value) == 0) {
-                continue;
-            }
+            Table* table = get_matching_table(map, hash);
+            if (!table_has_free_slots(table)) {
+                if (table_is_max_len(table)) {
+                    table_split(map, hash);                
+                }
+                else {
+                    table_grow(map, &table);
+                }
 
-            // нет свободных групп - увеличиваем таблицу назначения
-            table_grow(map, &to);
-            j--; // откатываем итератор, чтобы повторно пройтись по этому элементу  
+                table = get_matching_table(map, hash);
+            }
+            table_insert(map, table, h1, h2, key, value);
+            // j--; // откатываем итератор, чтобы повторно пройтись по этому элементу  
         }
         free(group);
     }
@@ -223,12 +255,7 @@ void table_copy(Map* map, Table* from, Table* to) {
     free(from);
 }
 
-// возможно лучше убрать Map* отсюда
-int table_try_insert(Map* map, Table* table, unsigned long h1, unsigned long h2, char* key, char* value) {
-    if (table->free_slots_len <= 0) {
-        table_grow(map, &table);
-    }
-
+void table_insert(Map* map, Table* table, unsigned long h1, unsigned long h2, char* key, char* value) {
     Group* group = get_matching_group(table, h1);
 
     // пробуем вставить в данную группу
@@ -237,10 +264,10 @@ int table_try_insert(Map* map, Table* table, unsigned long h1, unsigned long h2,
         map->entries_len++;
         table->free_slots_len--;
         
-        return 0;
+        return;
     }
     if (res == 1) {
-        return 0;
+        return;
     }
 
     // в данной группе нет места - пробируем след группы
@@ -251,7 +278,7 @@ int table_try_insert(Map* map, Table* table, unsigned long h1, unsigned long h2,
         return 0;
     }
 
-    return -1;
+    return;
 }
 
 int table_has_key(Table* table, unsigned long h1, unsigned long h2, char* key) {
@@ -282,6 +309,14 @@ void* table_get_key(Table* table, unsigned long h1, unsigned char h2, char* key)
     }
 
     return NULL;
+}
+
+int table_has_free_slots(Table* table) {
+    return table->free_slots_len > 0;
+}
+
+int table_is_max_len(Table* table) {
+    return table->len >= 1024;
 }
 
 int group_try_insert(Group* group, unsigned char h2, char* key, char* value) {
