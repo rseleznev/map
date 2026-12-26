@@ -12,17 +12,17 @@ Table* init_table(int groups_amount);
 void table_grow(Map* map, Table** old_table);
 void table_split(Map* map, unsigned long hash);
 void table_copy(Map* map, Table* from, Table* to);
-
 void table_insert(Map* map, Table* table, unsigned long h1, unsigned long h2, char* key, char* value);
 int table_has_key(Table* table, unsigned long h1, unsigned long h2, char* key);
 void* table_get_key(Table* table, unsigned long h1, unsigned char h2, char* key);
 int table_has_free_slots(Table* table);
 int table_is_max_len(Table* table);
+
+Group* init_group(void);
 int group_try_insert(Group* group, unsigned char h2, char* key, char* value);
 int group_has_key(Group* group, unsigned char h2, char* key);
 void* group_get_key(Group* group, unsigned char h2, char* key);
 
-Group* init_group(void);
 int probe_group_for_insert(Table* table, int start_group_idx, unsigned h2, char* key, char* value);
 int probe_group_has_key(Table* table, int start_group_idx, unsigned h2, char* key);
 
@@ -259,12 +259,16 @@ void table_insert(Map* map, Table* table, unsigned long h1, unsigned long h2, ch
     // пробуем вставить в данную группу
     int res = group_try_insert(group, h2, key, value);
     if (res == 0) {
+        // вставили новый ключ
+        
         map->entries_len++;
         table->free_slots_len--;
         
         return;
     }
     if (res == 1) {
+        // обновили существующий ключ
+        
         return;
     }
 
@@ -318,6 +322,13 @@ int table_is_max_len(Table* table) {
     return table->len >= 1024;
 }
 
+Group* init_group(void) {
+    Group* group = calloc(1, sizeof(Group));
+    init_control_word(group);
+
+    return group;
+}
+
 int group_try_insert(Group* group, unsigned char h2, char* key, char* value) {
     int slot_idx = get_matching_slot_idx(group, h2, key);
     if (slot_idx != -1) {
@@ -346,13 +357,6 @@ int group_has_key(Group* group, unsigned char h2, char* key) {
     } else {
         return 0;
     }
-}
-
-Group* init_group(void) {
-    Group* group = calloc(1, sizeof(Group));
-    init_control_word(group);
-
-    return group;
 }
 
 int probe_group_for_insert(Table* table, int start_group_idx, unsigned h2, char* key, char* value) {
