@@ -135,7 +135,7 @@ int test_update_control_word(void) {
     tests[0].name = "success_new_value";
     tests[0].testing_slot_idx = 1;
     tests[0].new_part = (unsigned char)85;
-    tests[0].expected_result = 9247438699275255936UL;
+    tests[0].expected_result = 9259542123273803136UL;
 
     // success_dead_value
     tests[1].group = calloc(1, sizeof(Group));
@@ -143,7 +143,7 @@ int test_update_control_word(void) {
     tests[1].name = "success_dead_value";
     tests[1].testing_slot_idx = 4;
     tests[1].new_part = (unsigned char)254;
-    tests[1].expected_result = 9259542125387743360UL;
+    tests[1].expected_result = 9259542664439693440UL;
 
     for (int i = 0; i < tests_amount; i++) {
         ControlWordTest test = tests[i];
@@ -275,16 +275,16 @@ int test_get_first_available_slot_idx(void) {
     tests[0].group = calloc(1, sizeof(Group));
     init_control_word(tests[0].group);
     tests[0].name = "success_all_available";
-    tests[0].expected_result = 7;
+    tests[0].expected_result = 0;
 
     // success_idx2_available
     tests[1].group = calloc(1, sizeof(Group));
     init_control_word(tests[1].group);
-    update_control_word(tests[1].group, 7, (unsigned char)202);
-    update_control_word(tests[1].group, 6, (unsigned char)217);
     update_control_word(tests[1].group, 5, (unsigned char)240);
     update_control_word(tests[1].group, 4, (unsigned char)12);
     update_control_word(tests[1].group, 3, (unsigned char)72);
+    update_control_word(tests[1].group, 1, (unsigned char)35);
+    update_control_word(tests[1].group, 0, (unsigned char)9);
     tests[1].name = "success_idx2_available";
     tests[1].expected_result = 2;
 
