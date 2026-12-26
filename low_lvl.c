@@ -68,8 +68,8 @@ int get_matching_slot_idx(Group* group, unsigned char h2, char* key) {
         return -1;
     }
 
-    int i = 7 - (__builtin_ctz(bitmap));
-    while (i > 0 && i <= 7) {
+    int i = __builtin_ctz(bitmap);
+    while (i >= 0 && i <= 7) {
         if (strcmp((char*)group->slots[i].key, key) == 0) {
             return i;
         }
@@ -78,7 +78,7 @@ int get_matching_slot_idx(Group* group, unsigned char h2, char* key) {
         if (bitmap == 0) {
             return -1;
         }
-        i = 7 - (__builtin_ctz(bitmap));
+        i = __builtin_ctz(bitmap);
     }
 
     return -1;
@@ -87,7 +87,7 @@ int get_matching_slot_idx(Group* group, unsigned char h2, char* key) {
 int get_first_available_slot_idx(Group* group) {
     unsigned int bitmap = get_bitmap(group->control_word, empty_slot); // все свободные слоты
     if (bitmap != 0) {
-        return (7 - __builtin_ctz(bitmap));
+        return __builtin_ctz(bitmap);
     }
 
     return -1;
@@ -126,7 +126,7 @@ void init_control_word(Group* group) {
 }
 
 void update_control_word(Group* group, int slot_idx, unsigned char new_part) {
-    unsigned long control_word_new_part = ((unsigned long)new_part << 56) >> 8*slot_idx;
+    unsigned long control_word_new_part = (unsigned long)new_part << 8*slot_idx;
     unsigned long old_value_mask = get_control_word_mask_wout_part(slot_idx);
     unsigned long control_word_old_part = group->control_word & old_value_mask;
 
@@ -212,10 +212,10 @@ static char convert_long_to_bitmap(unsigned long l) {
 unsigned long get_control_word_mask_wout_part(int part_idx) {
     unsigned long mask = 0;
     unsigned char byte_mask = 0xFF;
-    int masking_byte = 0;
+    int masking_byte_idx = 7;
 
     for (int p = 56; p >= 0; p -= 8) {
-        if (masking_byte++ == part_idx) {
+        if (masking_byte_idx-- == part_idx) {
             continue;
         }
         
@@ -226,5 +226,5 @@ unsigned long get_control_word_mask_wout_part(int part_idx) {
 }
 
 unsigned char get_control_word_part(unsigned long control_word, int part_idx) {
-    return (unsigned char)(control_word >> (7 - part_idx) * 8);
+    return (unsigned char)(control_word >> part_idx*8);
 }
