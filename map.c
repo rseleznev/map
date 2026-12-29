@@ -50,14 +50,12 @@ void map_set_key(void* map_ptr, char* key, char* value) {
     
     Map* map = (Map*)map_ptr;
     unsigned long hash = hash_string(map->hash_seed, key);
-    unsigned long h1 = (hash >> 7) & 0xFFFFFFFFFFFFFFFF; // 57 старших битов
-    unsigned char h2 = (char)hash & (0xFF >> 1); // 7 младших битов
 
     if (map->dir_len == 0) {
         // работаем напрямую с группой
 
         Group* group = (Group*)map->dir_ptr;
-        int res = group_try_insert(group, h2, key, value);
+        int res = group_try_insert(group, (char)(hash & (0xFF >> 1)), key, value);
         if (res == 0) {
             map->entries_len++;
             
@@ -70,20 +68,7 @@ void map_set_key(void* map_ptr, char* key, char* value) {
         map = map_evolve(map);
     }
 
-    while (1) {
-        Table* table = get_matching_table(map, hash);
-        if (table_try_insert(map, table, h1, h2, key, value) == 0) {
-            return;
-        }
-        
-        // нет свободных групп - увеличиваем таблицу
-        if (table_grow(map, &table) == 0) {
-            continue;
-        }
-
-        // таблица достигла максимума - делаем сплит
-        table_split(map, hash);
-    }
+    map_insert(map, hash, key, value);
 }
 
 int map_has_key(void* map_ptr, char* key) {

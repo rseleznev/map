@@ -7,6 +7,7 @@ Map* init_small_map(void);
 void free_small_map(Map* map);
 Map* init_big_map(int groups_amount);
 Map* map_evolve(Map* small_map);
+void map_insert(Map* map, unsigned long hash, char* key, char* value);
 
 Table* init_table(int groups_amount);
 void table_grow(Map* map, Table** old_table);
@@ -80,25 +81,33 @@ Map* map_evolve(Map* small_map) {
         char* value = group->slots[i].value;
 
         unsigned long hash = hash_string(new_map->hash_seed, key);
-        unsigned long h1 = (hash >> 7) & 0xFFFFFFFFFFFFFFFF;
-        unsigned char h2 = (char)hash & (0xFF >> 1);
-
-        Table* table = get_matching_table(new_map, hash);
-        if (!table_has_free_slots(table)) {
-            if (table_is_max_len(table)) {
-                table_split(new_map, hash);                
-            }
-            else {
-                table_grow(new_map, &table);
-            }
-
-            table = get_matching_table(new_map, hash);
-        }
-        table_insert(new_map, table, h1, h2, key, value);
+        map_insert(new_map, hash, key, value);
     }
     free_small_map(small_map);
 
     return new_map;
+}
+
+void map_insert(Map* map, unsigned long hash, char* key, char* value) {
+    if (map == NULL) {
+        return;
+    }
+
+    unsigned long h1 = (hash >> 7) & 0xFFFFFFFFFFFFFFFF;
+    unsigned char h2 = (char)hash & (0xFF >> 1);
+
+    Table* table = get_matching_table(map, hash);
+    if (!table_has_free_slots(table)) {
+        if (table_is_max_len(table)) {
+            table_split(map, hash);                
+        }
+        else {
+            table_grow(map, &table);
+        }
+
+        table = get_matching_table(map, hash);
+    }
+    table_insert(map, table, h1, h2, key, value);
 }
 
 Table* init_table(int groups_amount) {
@@ -195,21 +204,7 @@ void table_split(Map* map, unsigned long hash) {
             char* value = group->slots[j].key;
 
             unsigned long hash = hash_string(map->hash_seed, key);
-            unsigned long h1 = (hash >> 7) & 0xFFFFFFFFFFFFFFFF;
-            unsigned char h2 = (char)hash & (0xFF >> 1);
-
-            Table* table = get_matching_table(map, hash);
-            if (!table_has_free_slots(table)) {
-                if (table_is_max_len(table)) {
-                    table_split(map, hash);                
-                }
-                else {
-                    table_grow(map, &table);
-                }
-
-                table = get_matching_table(map, hash);
-            }
-            table_insert(map, table, h1, h2, key, value);
+            map_insert(map, hash, key, value);
         }
         free(group);
     }
@@ -230,22 +225,7 @@ void table_copy(Map* map, Table* from, Table* to) {
             char* value = group->slots[j].key;
 
             unsigned long hash = hash_string(map->hash_seed, key);
-            unsigned long h1 = (hash >> 7) & 0xFFFFFFFFFFFFFFFF;
-            unsigned char h2 = (char)hash & (0xFF >> 1);
-
-            Table* table = get_matching_table(map, hash);
-            if (!table_has_free_slots(table)) {
-                if (table_is_max_len(table)) {
-                    table_split(map, hash);                
-                }
-                else {
-                    table_grow(map, &table);
-                }
-
-                table = get_matching_table(map, hash);
-            }
-            table_insert(map, table, h1, h2, key, value);
-            // j--; // откатываем итератор, чтобы повторно пройтись по этому элементу  
+            map_insert(map, hash, key, value); 
         }
         free(group);
     }
